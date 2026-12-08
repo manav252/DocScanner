@@ -126,5 +126,6 @@ for g, rows in groups.items():
     out += [f"## {g}", "", "| File | | What |", "|---|---|---|"]
     out += [f"| `{f}` | {words[s]} | {d} |" for f, s, d in rows]
     out.append("")
-open("docs/CHANGES.md", "w").write("\n".join(out))
+with open("docs/CHANGES.md", "w") as fh:
+    fh.write("\n".join(out))
 print(len(status))
