@@ -112,6 +112,7 @@ def finish(img, rng, light=(1.0, 0.8), noise=4.0, blur=1.0, shadow_band=None):
     if blur:
         img = cv2.GaussianBlur(img, (0, 0), blur)
     ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    assert ok, "JPEG encode failed"
     return cv2.imdecode(buf, cv2.IMREAD_COLOR)
 
 

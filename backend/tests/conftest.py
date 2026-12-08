@@ -99,4 +99,5 @@ def small_jpeg() -> bytes:
     import numpy as np
 
     ok, buf = cv2.imencode(".jpg", np.full((40, 30, 3), 200, np.uint8))
+    assert ok, "JPEG encode failed"
     return buf.tobytes()
