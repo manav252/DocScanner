@@ -250,3 +250,7 @@ cd DocScanner && ./start.sh
   (search, copy) and re-run OCR for a positioned PDF text layer.
 - The same document edited on two devices: the newer version wins (you are told which).
 - Session tokens are stored in app storage, not the OS keychain; use HTTPS outside your LAN.
+
+---
+
+Contributions and issues are welcome.
