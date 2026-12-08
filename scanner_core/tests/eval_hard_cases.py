@@ -60,6 +60,8 @@ if __name__ == "__main__":
     which = sys.argv[sys.argv.index("--set") + 1] if "--set" in sys.argv else "hard"
     res = evaluate(which)
     for case, r in res.items():
-        print(f"{case:15s} {r['success']:2d}/{r['total']}  median error {r['median_error_px']}  whole frame {r['whole_frame']}")
+        print(
+            f"{case:15s} {r['success']:2d}/{r['total']}  median error {r['median_error_px']}  whole frame {r['whole_frame']}"
+        )
     if "--json" in sys.argv:
         Path(sys.argv[sys.argv.index("--json") + 1]).write_text(json.dumps(res, indent=1))

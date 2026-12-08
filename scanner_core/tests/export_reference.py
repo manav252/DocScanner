@@ -42,6 +42,9 @@ out_scenes = {}
 for items in scenes["cases"].values():
     for it in items:
         d = detect_document(cv2.imread(str(FIX / "scenes" / it["file"])))
-        out_scenes[it["file"]] = {"found": d.found, "corners": [[round(float(x), 2), round(float(y), 2)] for x, y in d.corners]}
+        out_scenes[it["file"]] = {
+            "found": d.found,
+            "corners": [[round(float(x), 2), round(float(y), 2)] for x, y in d.corners],
+        }
 (FIX / "scenes" / "python_reference.json").write_text(json.dumps(out_scenes, indent=1))
 print(f"wrote {len(out)} + {len(out_hard)} + {len(out_scenes)} reference results")

@@ -151,8 +151,18 @@ def main():
         bg = mf.bg_wood(rng) if i % 2 else hc.bg_cloth(rng)
         card, _ = hc.card(kind, rng)
         s = rng.uniform(0.9, 0.98) * W / card.shape[1]
-        q = quad(rng, W / 2 + rng.uniform(-20, 20), H / 2 + rng.uniform(-80, 80), card.shape[1] * s / 2, card.shape[0] * s / 2, 4, 10)
-        img = cv2.GaussianBlur(np.clip(put(bg, card, q), 0, 255).astype(np.uint8), (0, 0), rng.uniform(2.5, 4)).astype(np.float32)
+        q = quad(
+            rng,
+            W / 2 + rng.uniform(-20, 20),
+            H / 2 + rng.uniform(-80, 80),
+            card.shape[1] * s / 2,
+            card.shape[0] * s / 2,
+            4,
+            10,
+        )
+        img = cv2.GaussianBlur(np.clip(put(bg, card, q), 0, 255).astype(np.uint8), (0, 0), rng.uniform(2.5, 4)).astype(
+            np.float32
+        )
         save("card_close", i, mf.finish(img, rng), q)
 
         # 4. Blank white page, large in the frame, on light checked cloth.
@@ -189,7 +199,13 @@ def main():
         origin = np.float32([spine_x, top])
         q = np.float32([[0, 0], [page_w, 0], [page_w, page_h], [0, page_h]]) @ rot.T + origin
         lq = np.float32([[-page_w, 0], [0, 0], [0, page_h], [-page_w, page_h]]) @ rot.T + origin
-        cover = np.float32([[-page_w - 25, -18], [page_w + 22, -18], [page_w + 22, page_h + 20], [-page_w - 25, page_h + 20]]) @ rot.T + origin
+        cover = (
+            np.float32(
+                [[-page_w - 25, -18], [page_w + 22, -18], [page_w + 22, page_h + 20], [-page_w - 25, page_h + 20]]
+            )
+            @ rot.T
+            + origin
+        )
         bg = mf.bg_wood(rng).astype(np.float32)
         cv2.fillPoly(bg, [np.int32(cover)], (60, 50, 45))  # dark cover around the pages
         img = put(put(bg, left, lq), right, q)
@@ -209,7 +225,15 @@ def main():
         kind = "aadhaar" if i % 2 == 0 else "pan"
         card, _ = hc.card(kind, rng)
         s = rng.uniform(0.75, 0.9) * W / card.shape[1]
-        q = quad(rng, W / 2 + rng.uniform(-40, 40), H / 2 + rng.uniform(-150, 250), card.shape[1] * s / 2, card.shape[0] * s / 2, 4, 4)
+        q = quad(
+            rng,
+            W / 2 + rng.uniform(-40, 40),
+            H / 2 + rng.uniform(-150, 250),
+            card.shape[1] * s / 2,
+            card.shape[0] * s / 2,
+            4,
+            4,
+        )
         img = flash_falloff(put(block_print(rng), card, q))
         c = q.mean(axis=0) + rng.uniform(-150, 150, 2)
         img = glare(img, rng, c, rng.uniform(80, 140), rng.uniform(60, 120))

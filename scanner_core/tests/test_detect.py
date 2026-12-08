@@ -129,10 +129,17 @@ def test_params_match_shared_json():
         p["line_epsilon"],
     )
     assert (D.PAD, D.FRAME_MARGIN, D.MAX_FRAME_SIDES, D.MAX_AREA, D.FRAME_SIDE_FACTOR) == (
-        p["pad"], p["frame_margin"], p["max_frame_sides"], p["max_area"], p["frame_side_factor"]
+        p["pad"],
+        p["frame_margin"],
+        p["max_frame_sides"],
+        p["max_area"],
+        p["frame_side_factor"],
     )
     assert (D.PAPER_SAT_MAX, D.PAPER_MORPH, D.GLARE_PERCENTILE, D.TEXTURE_MORPH) == (
-        p["paper_sat_max"], p["paper_morph"], p["glare_percentile"], p["texture_morph"]
+        p["paper_sat_max"],
+        p["paper_morph"],
+        p["glare_percentile"],
+        p["texture_morph"],
     )
 
 
@@ -156,4 +163,3 @@ def test_known_ratio():
     assert _known_ratio(rect(856, 540)) and _known_ratio(rect(540, 856))  # ID-1 card
     assert _known_ratio(rect(210, 297)) and _known_ratio(rect(216, 279))  # A4, US Letter
     assert not _known_ratio(rect(100, 100)) and not _known_ratio(rect(300, 100))
-

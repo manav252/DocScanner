@@ -466,7 +466,12 @@ def _on_frame(q: np.ndarray, w: int, h: int) -> list[bool]:
     for i in range(4):
         a, b = q[i], q[(i + 1) % 4]
         out.append(
-            bool((a[0] <= lo and b[0] <= lo) or (a[0] >= hx and b[0] >= hx) or (a[1] <= lo and b[1] <= lo) or (a[1] >= hy and b[1] >= hy))
+            bool(
+                (a[0] <= lo and b[0] <= lo)
+                or (a[0] >= hx and b[0] >= hx)
+                or (a[1] <= lo and b[1] <= lo)
+                or (a[1] >= hy and b[1] >= hy)
+            )
         )
     return out
 
@@ -509,7 +514,9 @@ def refine_corners(quad: np.ndarray, gray: np.ndarray, bands=(10, 5, 3), min_gra
             cand = base[:, None, :] + offs[None, :, None] * n  # (S, K, 2)
             xi = np.clip(np.rint(cand[..., 0]).astype(int), 0, w - 1)
             yi = np.clip(np.rint(cand[..., 1]).astype(int), 0, h - 1)
-            resp = np.maximum(0.0, want * (gx[yi, xi] * n[0] + gy[yi, xi] * n[1]))  # gradient across the side, right way
+            resp = np.maximum(
+                0.0, want * (gx[yi, xi] * n[0] + gy[yi, xi] * n[1])
+            )  # gradient across the side, right way
             k = resp.argmax(axis=1)
             ok = (resp[np.arange(len(k)), k] > min_grad) & (k > 0) & (k < len(offs) - 1)
             peaks = cand[np.arange(len(k)), k][ok]
