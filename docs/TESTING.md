@@ -19,6 +19,13 @@ not started, so they are counted as 1 skipped, never as passed.
 Static checks: `dart analyze` (0 issues), `dart format` at 120 columns (clean),
 `ruff check .` and `ruff format --check .` for all Python (clean).
 
+**CI.** `.github/workflows/tests.yml` runs the JavaScript, `scanner_core` and backend
+suites (plus `ruff` for the backend) on every push and pull request. The backend job
+starts Postgres and MinIO as service containers with the images from
+`backend/docker-compose.yml`. On shared runners `SCANNER_SPEED_BUDGET_MS=66` relaxes
+the 30 ms detector speed check to the 66 ms live-preview budget. The Flutter tests and
+the browser audits in `tools/audit` still run only through `tools/run_tests.sh`.
+
 ## 1. Automated
 
 What the suites cover, by area:
