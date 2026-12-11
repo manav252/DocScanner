@@ -1,3 +1,4 @@
+import os
 import time
 
 import cv2
@@ -77,7 +78,12 @@ def test_order_corners_keystone():
 
 
 def test_speed_on_hd_frame():
-    """Live preview budget: well under 66 ms (15 fps) per 1280x720 frame."""
+    """Live preview budget: well under 66 ms (15 fps) per 1280x720 frame.
+
+    The 30 ms default leaves headroom on a developer machine. Shared CI runners are
+    slower and noisier, so they can raise it with SCANNER_SPEED_BUDGET_MS.
+    """
+    budget_ms = float(os.environ.get("SCANNER_SPEED_BUDGET_MS", "30"))
     frame = cv2.resize(load_fixture("cluttered_background"), (720, 1280))
     detect_document(frame)
     t = time.perf_counter()
@@ -85,7 +91,7 @@ def test_speed_on_hd_frame():
         detect_document(frame)
     ms = (time.perf_counter() - t) / 20 * 1000
     print(f"detect_document 1280x720: {ms:.1f} ms")
-    assert ms < 30
+    assert ms < budget_ms, f"{ms:.1f} ms per frame, budget {budget_ms:g} ms"
 
 
 def test_params_match_shared_json():
