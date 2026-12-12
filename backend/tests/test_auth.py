@@ -24,6 +24,17 @@ async def test_wrong_password_and_unknown_user_look_the_same(client):
     assert a.json() == b.json()
 
 
+async def test_unknown_email_still_checks_a_password_hash(client, monkeypatch):
+    from app.api import auth
+
+    calls = []
+    real = auth.verify_password
+    monkeypatch.setattr(auth, "verify_password", lambda pw, h: calls.append(h) or real(pw, h))
+    r = await client.post("/auth/login", json={"email": "nobody@example.com", "password": "wrong password"})
+    assert r.status_code == 401
+    assert calls == [auth._DUMMY_HASH], "an unknown email should cost the same Argon2 check as a wrong password"
+
+
 async def test_validation(client):
     assert (
         await client.post("/auth/register", json={"email": "x@example.com", "password": "short"})

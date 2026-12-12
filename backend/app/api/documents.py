@@ -256,59 +256,68 @@ async def upload_files(
     doc_id = uuid.uuid4().hex
     owner = str(user.id)
     pages: list[dict] = []
-    for f in files:
-        data = await read_upload_limited(f, cfg.max_upload_bytes, cfg.max_upload_mb)
-        ctype = sniff(data)
-        if ctype == "application/pdf":
-            try:
-                rendered = await run_in_threadpool(
-                    imaging.rasterize_pdf, data, 150, cfg.max_pages_per_document - len(pages)
-                )
-            except Exception as e:  # noqa: BLE001 - pdfium raises various errors for broken files
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Could not read {f.filename}: {e}") from e
-            items = [(img, None) for img in rendered]
-        elif ctype in ("image/jpeg", "image/png", "image/webp"):
-            items = [(data, "magic_color")]
-        else:
-            raise HTTPException(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, f"{f.filename}: only PDF, JPEG, PNG or WebP")
-        for source, filt in items:
-            if len(pages) >= cfg.max_pages_per_document:
-                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Too many pages")
-            page_id = uuid.uuid4().hex
-            if filt is None:  # PDF page: already flat
-                w, h = await run_in_threadpool(imaging.image_size, source)
-                corners, render, edits = (
-                    [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]],
-                    source,
-                    {"filter": "original"},
-                )
-            else:
+    try:
+        for f in files:
+            data = await read_upload_limited(f, cfg.max_upload_bytes, cfg.max_upload_mb)
+            ctype = sniff(data)
+            if ctype == "application/pdf":
                 try:
-                    det = await run_in_threadpool(imaging.process, source, detect_only=True)
-                except ValueError as e:
-                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{f.filename}: {e}") from e
-                w, h, corners = det.width, det.height, det.corners
-                edits = {"filter": filt if det.found else "original"}
-                out = await run_in_threadpool(
-                    imaging.process, source, corners=corners, filter=edits["filter"], max_side=3200
+                    rendered = await run_in_threadpool(
+                        imaging.rasterize_pdf, data, 150, cfg.max_pages_per_document - len(pages)
+                    )
+                except Exception as e:  # noqa: BLE001 - pdfium raises various errors for broken files
+                    raise HTTPException(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT, f"Could not read {f.filename}: {e}"
+                    ) from e
+                items = [(img, None) for img in rendered]
+            elif ctype in ("image/jpeg", "image/png", "image/webp"):
+                items = [(data, "magic_color")]
+            else:
+                raise HTTPException(
+                    status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, f"{f.filename}: only PDF, JPEG, PNG or WebP"
                 )
-                render = out.jpeg
-            thumb = await run_in_threadpool(imaging.thumbnail, render)
-            rw, rh = await run_in_threadpool(imaging.image_size, render)
-            for kind, blob in (("source", source), ("render", render), ("thumb", thumb)):
-                await store.put(page_key(owner, doc_id, page_id, kind), blob, sniff(blob) or "image/jpeg")
-            pages.append(
-                Page(
-                    id=page_id,
-                    source_width=w,
-                    source_height=h,
-                    corners=corners,
-                    edits=edits,
-                    revision=1,
-                    render_width=rw,
-                    render_height=rh,
-                ).model_dump(mode="json")
-            )
+            for source, filt in items:
+                if len(pages) >= cfg.max_pages_per_document:
+                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Too many pages")
+                page_id = uuid.uuid4().hex
+                if filt is None:  # PDF page: already flat
+                    w, h = await run_in_threadpool(imaging.image_size, source)
+                    corners, render, edits = (
+                        [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]],
+                        source,
+                        {"filter": "original"},
+                    )
+                else:
+                    try:
+                        det = await run_in_threadpool(imaging.process, source, detect_only=True)
+                    except ValueError as e:
+                        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{f.filename}: {e}") from e
+                    w, h, corners = det.width, det.height, det.corners
+                    edits = {"filter": filt if det.found else "original"}
+                    out = await run_in_threadpool(
+                        imaging.process, source, corners=corners, filter=edits["filter"], max_side=3200
+                    )
+                    render = out.jpeg
+                thumb = await run_in_threadpool(imaging.thumbnail, render)
+                rw, rh = await run_in_threadpool(imaging.image_size, render)
+                for kind, blob in (("source", source), ("render", render), ("thumb", thumb)):
+                    await store.put(page_key(owner, doc_id, page_id, kind), blob, sniff(blob) or "image/jpeg")
+                pages.append(
+                    Page(
+                        id=page_id,
+                        source_width=w,
+                        source_height=h,
+                        corners=corners,
+                        edits=edits,
+                        revision=1,
+                        render_width=rw,
+                        render_height=rh,
+                    ).model_dump(mode="json")
+                )
+    except BaseException:
+        # Don't leave the pages stored so far behind in S3 when a later file is rejected.
+        await store.delete_prefix(doc_prefix(owner, doc_id))
+        raise
     if not pages:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nothing to import")
     now = datetime.now(UTC)
@@ -316,7 +325,8 @@ async def upload_files(
     doc = Document(
         owner_id=user.id,
         client_id=doc_id,
-        title=title or (first.rsplit(".", 1)[0] if len(files) == 1 else f"Upload {now:%Y-%m-%d %H:%M}"),
+        # The column holds 200 characters; a long file name would otherwise fail the insert.
+        title=(title or (first.rsplit(".", 1)[0] if len(files) == 1 else f"Upload {now:%Y-%m-%d %H:%M}"))[:200],
         created_at=now,
         updated_at=now,
         pages=pages,
