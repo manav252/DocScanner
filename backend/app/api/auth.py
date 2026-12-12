@@ -9,6 +9,7 @@ from ..models import User
 from ..schemas import Credentials, RefreshIn, TokenOut, UserOut
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+_DUMMY_HASH = hash_password("not-a-real-password")
 
 
 def _tokens(request: Request, user: User) -> TokenOut:
@@ -34,8 +35,12 @@ async def register(body: Credentials, request: Request, session: AsyncSession = 
 @router.post("/login", response_model=TokenOut)
 async def login(body: Credentials, request: Request, session: AsyncSession = Depends(get_session)) -> TokenOut:
     user = (await session.execute(select(User).where(User.email == body.email.lower()))).scalar_one_or_none()
-    # Same message for unknown email and wrong password.
-    if user is None or not verify_password(body.password, user.password_hash):
+    # Same message, and the same Argon2 work, for unknown email and wrong password, so
+    # neither the reply nor its timing tells whether the email has an account.
+    if user is None:
+        verify_password(body.password, _DUMMY_HASH)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
+    if not verify_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Wrong email or password")
     return _tokens(request, user)
 
