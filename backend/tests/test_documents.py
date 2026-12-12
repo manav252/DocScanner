@@ -181,6 +181,20 @@ async def test_upload_rejects_bad_files(client, user):
     assert r.status_code == 422
 
 
+async def test_rejected_upload_leaves_no_page_files(client, user, settings, photo):
+    from app.services.storage import Storage
+
+    store = Storage(settings)
+    before = await store.keys("users/")
+    files = [
+        ("files", ("page.jpg", io.BytesIO(photo), "image/jpeg")),
+        ("files", ("notes.txt", io.BytesIO(b"hello"), "text/plain")),
+    ]
+    r = await client.post("/documents/upload", files=files, headers=user["headers"])
+    assert r.status_code == 415
+    assert await store.keys("users/") == before, "the photo's files were stored before the text file was rejected"
+
+
 async def test_markup_round_trip_and_limits(client, user, small_jpeg):
     h = user["headers"]
     await upload_page(client, h, "mk", "p", small_jpeg)
