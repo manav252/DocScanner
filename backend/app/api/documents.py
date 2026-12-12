@@ -325,7 +325,8 @@ async def upload_files(
     doc = Document(
         owner_id=user.id,
         client_id=doc_id,
-        title=title or (first.rsplit(".", 1)[0] if len(files) == 1 else f"Upload {now:%Y-%m-%d %H:%M}"),
+        # The column holds 200 characters; a long file name would otherwise fail the insert.
+        title=(title or (first.rsplit(".", 1)[0] if len(files) == 1 else f"Upload {now:%Y-%m-%d %H:%M}"))[:200],
         created_at=now,
         updated_at=now,
         pages=pages,
