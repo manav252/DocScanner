@@ -135,8 +135,10 @@ def page_curves(image: np.ndarray, corners: np.ndarray) -> tuple[np.ndarray, np.
         c = side_curve(gray, a, b, n) / s
         curves.append(c)
     t = np.linspace(0, 1, 101)
+    # A side of zero length (two corners on the same point) has no curve to fit:
+    # side_curve already returned zeros for it, so count it as straight.
     bows = [
-        float(np.abs(_curve_basis(t) @ c).max()) / float(np.linalg.norm(q[j] - q[i]))
+        float(np.abs(_curve_basis(t) @ c).max()) / max(float(np.linalg.norm(q[j] - q[i])), 1e-9)
         for c, (i, j) in zip(curves, ((0, 1), (3, 2)))
     ]
     if max(bows) < CURVE_MIN_BOW:

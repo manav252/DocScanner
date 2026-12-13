@@ -81,3 +81,11 @@ def test_flat_pages_keep_the_plain_perspective_warp():
     for name, case in SPEC["cases"].items():
         if case["found"]:
             assert page_curves(load_fixture(name), np.float32(case["corners"])) is None, name
+
+
+def test_page_curves_degenerate_quad_counts_as_straight():
+    # two corners on the same point (e.g. dragged together in the corner editor)
+    img = np.full((200, 200, 3), 128, np.uint8)
+    q = np.float32([[50, 50], [50, 50], [150, 150], [50, 150]])
+    assert page_curves(img, q) is None
+    assert warp_page(img, q).ndim == 3
